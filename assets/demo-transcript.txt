@@ -1,0 +1,51 @@
+$ tape --version
+API Time Capsule (tape) 0.1.0
+
+$ tape doctor
+API Time Capsule (tape) doctor:
+  tool: API Time Capsule
+  alias: tape
+  version: 0.1.0
+  python: 3.11.18
+  platform: Windows-10-10.0.26300-SP0
+  stdlib_core: ready (zero third-party runtime dependencies)
+  loopback_proxy_socket: ready
+  optional_vcrpy: not installed (stdlib vault works without it)
+  demo_suite: C:\Users\himan\PycharmProjects\Here I make my Skills\api-time-capsule\api-time-capsule\examples\mock-llm-suite
+
+$ tape demo --verbose
+=== API Time Capsule (tape) v0.1.0 — Cassette Integrity & Savings Summary ===
+Command:    demo
+Cassette:   examples/mock-llm-suite (ephemeral)
+Status:     [PASS] Vault Sealed & Verified
+Vault Note: Locked in amber, stripped of every secret, and zero cents left on the table.
+Provenance: REPLAYED_SNAPSHOT (NOT LIVE EVALUATION)
+Seal:       VALID (bdff290f49f24058...)
+
+Traffic & Redaction Counts:
+  LIVE calls:       2
+  REPLAYED calls:   2
+  BLOCKED/UNMATCH:  0 (unmatched=0, redaction_blocked=False)
+  Secrets Scrubbed: 6
+  Cost Estimate:    live=$0.001545 | saved=$0.001545
+
+Checks Taxonomy:
+  - redaction_gate       [PASS]
+  - cassette_seal        [PASS]
+  - replay_integrity     [PASS]
+  - offline_isolation    [PASS]
+  - drift_check          [NOT_RUN]
+  - cost_savings         [PASS]
+
+Request-Match Ledger (4 entry/entries):
+  [LIVE    ] ix-0001 GET http://127.0.0.1:14248/v1/models?api_key=%5BREDACTED%3AQUERY_PARAM%5D&env=eval -> HTTP 200 (redactions=3, tag=LIVE_RECORDED_AND_SANITIZED)
+  [LIVE    ] ix-0002 POST http://127.0.0.1:14248/v1/chat/completions -> HTTP 200 (redactions=3, tag=LIVE_RECORDED_AND_SANITIZED)
+  [REPLAYED] ix-0001 GET http://127.0.0.1:14248/v1/models?api_key=%5BREDACTED%3AQUERY_PARAM%5D&env=eval -> HTTP 200 (redactions=3, tag=REPLAYED_SNAPSHOT (NOT LIVE EVALUATION))
+  [REPLAYED] ix-0002 POST http://127.0.0.1:14248/v1/chat/completions -> HTTP 200 (redactions=3, tag=REPLAYED_SNAPSHOT (NOT LIVE EVALUATION))
+
+Vault Keeper Notes:
+  * Recorded 2 live call(s) from ephemeral server http://127.0.0.1:14248; stripped 6 secret token(s) before disk touch.
+  * Shut down local server and replayed 2 call(s) offline; header X-Tape-Provenance=REPLAYED_SNAPSHOT (NOT LIVE EVALUATION).
+
+$ tape demo --format html --output assets/vault-inspector.html
+Wrote report to vault-inspector.html

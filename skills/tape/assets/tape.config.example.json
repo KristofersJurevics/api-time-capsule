@@ -1,0 +1,11 @@
+{
+  "cassette": "tests/cassettes/api-vault.json",
+  "match_on": ["method", "url", "body"],
+  "redact_headers": ["x-tenant-token", "x-internal-auth"],
+  "redact_keys": ["session_id", "customer_secret"],
+  "max_requests": 25,
+  "offline": true,
+  "allow_live": false,
+  "timeout": 15.0,
+  "format": "terminal"
+}

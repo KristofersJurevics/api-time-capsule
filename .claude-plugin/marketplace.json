@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "api-time-capsule-marketplace",
+  "owner": {
+    "name": "Himanshu Tripathi"
+  },
+  "metadata": {
+    "description": "Install API Time Capsule directly from GitHub.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "api-time-capsule",
+      "source": "./",
+      "description": "Record HTTP and LLM API responses into sanitized, SHA-256 sealed JSON cassettes and replay them offline with zero network spend."
+    }
+  ]
+}

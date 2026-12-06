@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "api-time-capsule"
+version = "0.1.0"
+description = "Stingy vault keeper freezing flaky API responses in amber while vaporizing leaked keys before disk touch."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Himanshu Tripathi" }]
+keywords = ["http-replay", "api-mocking", "secret-redaction", "offline-testing", "vcr", "ai-agent-skill"]
+
+[project.urls]
+Homepage = "https://github.com/himanshu5trpth/api-time-capsule"
+Repository = "https://github.com/himanshu5trpth/api-time-capsule"
+Issues = "https://github.com/himanshu5trpth/api-time-capsule/issues"
+
+[project.scripts]
+tape = "tape:main"
+
+[tool.setuptools]
+package-dir = { "" = "api-time-capsule/scripts" }
+py-modules = ["tape"]
+packages = ["engine"]

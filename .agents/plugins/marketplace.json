@@ -1,0 +1,13 @@
+{
+  "name": "api-time-capsule-marketplace",
+  "owner": {
+    "name": "Himanshu Tripathi"
+  },
+  "plugins": [
+    {
+      "name": "api-time-capsule",
+      "source": "./",
+      "description": "Record flaky external HTTP and LLM API responses into sanitized, SHA-256 sealed JSON cassettes, scrub secrets fail-closed before disk touch, and replay offline with zero spend."
+    }
+  ]
+}

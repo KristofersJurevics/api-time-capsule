@@ -1,0 +1,17 @@
+{
+  "per_request": 0.0005,
+  "prompt_per_1k": 0.005,
+  "completion_per_1k": 0.015,
+  "models": {
+    "gpt-4o-mini": {
+      "prompt_per_1k": 0.00015,
+      "completion_per_1k": 0.0006,
+      "per_request": 0.001
+    },
+    "text-embedding-3-small": {
+      "prompt_per_1k": 0.00002,
+      "completion_per_1k": 0.0,
+      "per_request": 0.0002
+    }
+  }
+}

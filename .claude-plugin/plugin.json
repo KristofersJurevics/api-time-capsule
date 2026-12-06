@@ -1,0 +1,19 @@
+{
+  "name": "api-time-capsule",
+  "version": "0.1.0",
+  "description": "Record HTTP and LLM API responses into sanitized, SHA-256 sealed JSON cassettes and replay them offline with zero network spend.",
+  "author": {
+    "name": "Himanshu Tripathi"
+  },
+  "repository": "https://github.com/himanshu5trpth/api-time-capsule",
+  "license": "MIT",
+  "keywords": [
+    "ai-agent-skill",
+    "http-replay",
+    "api-mocking",
+    "secret-redaction",
+    "offline-testing",
+    "vcr",
+    "tape"
+  ]
+}

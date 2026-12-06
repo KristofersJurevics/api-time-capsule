@@ -1,0 +1,18 @@
+{
+  "name": "api-time-capsule",
+  "displayName": "API Time Capsule",
+  "version": "0.1.0",
+  "description": "Record flaky external HTTP and LLM API responses into sanitized, SHA-256 sealed JSON cassettes, scrub secrets fail-closed before disk touch, and replay offline with zero spend.",
+  "author": {
+    "name": "Himanshu Tripathi"
+  },
+  "homepage": "https://github.com/himanshu5trpth/api-time-capsule",
+  "repository": "https://github.com/himanshu5trpth/api-time-capsule",
+  "license": "MIT",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Run /tape demo to freeze the bundled mock LLM suite in amber and inspect the offline HTML vault",
+    "Record API calls through tape with fail-closed secret redaction and replay them offline",
+    "Diff two cassette versions to detect API schema drift and estimate saved USD spend"
+  ]
+}
