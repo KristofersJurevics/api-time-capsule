@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -126,8 +127,38 @@ def _diff_json_nodes(
         )
 
 
-def diff_cassettes(old_cassette: Cassette, new_cassette: Cassette) -> list[DriftItem]:
-    """Compare two cassette versions for status, interaction set, and JSON schema/field drift."""
+DEFAULT_INCREASE_PCT = 20.0
+
+
+def _increase_warning(
+    key: str, old: object, new: object, threshold: float, kind: str, path: str, unit: str,
+) -> DriftItem | None:
+    if type(old) not in (int, float) or type(new) not in (int, float):
+        return None
+    if not (isfinite(old) and isfinite(new)) or old <= 0 or new <= old:
+        return None
+    increase = 100 * (new - old) / old
+    if increase <= threshold:
+        return None
+    return DriftItem(
+        interaction_key=key,
+        drift_type=kind,
+        severity="medium",
+        path=path,
+        old_value=old,
+        new_value=new,
+        detail=f"{unit} increased by {new - old:g} ({increase:.1f}%; threshold {threshold:g}%).",
+    )
+
+
+def diff_cassettes(
+    old_cassette: Cassette,
+    new_cassette: Cassette,
+    *,
+    token_increase_pct: float = DEFAULT_INCREASE_PCT,
+    latency_increase_pct: float = DEFAULT_INCREASE_PCT,
+) -> list[DriftItem]:
+    """Compare cassette status, response fields, token counts, and recorded latency."""
     old_map = _index_interactions(old_cassette)
     new_map = _index_interactions(new_cassette)
     drifts: list[DriftItem] = []
@@ -173,6 +204,18 @@ def diff_cassettes(old_cassette: Cassette, new_cassette: Cassette) -> list[Drift
                     detail=f"HTTP status changed from {o.response.status} to {n.response.status}.",
                 )
             )
+        for warning in (
+            _increase_warning(
+                key, o.usage.get("total_tokens"), n.usage.get("total_tokens"),
+                token_increase_pct, "TOKEN_INCREASE", "usage.total_tokens", "Total tokens",
+            ),
+            _increase_warning(
+                key, o.response.latency_ms, n.response.latency_ms,
+                latency_increase_pct, "LATENCY_INCREASE", "response.latency_ms", "Latency (ms)",
+            ),
+        ):
+            if warning is not None:
+                drifts.append(warning)
         old_body = parse_body_payload(o.response.body)
         new_body = parse_body_payload(n.response.body)
         _diff_json_nodes(key, old_body, new_body, "body", drifts)

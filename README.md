@@ -157,6 +157,12 @@ with use_cassette("tests/cassettes/eval.json", mode="replay", offline=True):
 | `tape install-host HOST` | Install portable `/tape` skill into `claude`, `antigravity`, `codex`, or `cursor` |
 | `tape doctor` | Check Python runtime, loopback socket support, demo suite, and optional `vcrpy` |
 
+For matched requests, `tape diff` reports a warning when recorded tokens or
+latency rise by more than 20% from a positive baseline. Use
+`--token-increase-pct` and `--latency-increase-pct` to change the thresholds.
+With `--pricing`, the report also shows the estimated cost change between
+the two cassettes using the same rates.
+
 Supported flags: `--cassette`, `--match-on`, `--redact-headers`, `--redact-keys`, `--max-requests`, `--offline`, `--allow-live`, `--pricing`, `--timeout`, `--config`, `--output`, `--format {terminal,json,markdown,html}`, `--verbose`, `--quiet`, `--dry-run`, `--help`, and `--version`.
 
 ## Testing

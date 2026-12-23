@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from math import isfinite
 import platform
 import shutil
 import socket
@@ -25,7 +26,7 @@ from engine.cassette_store import (
     save_cassette,
     verify_cassette_seal,
 )
-from engine.drift_and_cost import diff_cassettes, estimate_cost_and_savings, load_pricing_spec
+from engine.drift_and_cost import DEFAULT_INCREASE_PCT, diff_cassettes, estimate_cost_and_savings, load_pricing_spec
 from engine.models import (
     ALIAS,
     LIVE_PROVENANCE_TAG,
@@ -223,6 +224,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_diff = sub.add_parser("diff", parents=[sub_common], help="Compare two cassette versions for schema, status, and field drift.")
     p_diff.add_argument("old_cassette", help="Baseline/older cassette JSON path.")
     p_diff.add_argument("new_cassette", help="Newer cassette JSON path.")
+    for metric in ("token", "latency"):
+        p_diff.add_argument(
+            f"--{metric}-increase-pct", type=float, default=DEFAULT_INCREASE_PCT,
+            help=f"Warn above this {metric} increase percentage (default: %(default)g).",
+        )
 
     p_scrub = sub.add_parser("scrub", parents=[sub_common], help="Re-scrub a cassette fail-closed and refresh its SHA-256 seal.")
     p_scrub.add_argument("target", nargs="?", default=None, help="Path to cassette JSON file (or pass --cassette).")
@@ -690,9 +696,17 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"Cassette load error: {err}\n")
             return 2
 
-        drifts = diff_cassettes(c_old, c_new)
+        thresholds = (args.token_increase_pct, args.latency_increase_pct)
+        if any(not isfinite(value) or value < 0 for value in thresholds):
+            sys.stderr.write("Increase thresholds must be finite non-negative percentages.\n")
+            return 2
+        drifts = diff_cassettes(
+            c_old, c_new, token_increase_pct=thresholds[0], latency_increase_pct=thresholds[1]
+        )
         seal_ok = verify_cassette_seal(c_old) and verify_cassette_seal(c_new)
         live_cost, saved_cost = estimate_cost_and_savings(c_new, pricing_spec)
+        _, baseline_cost = estimate_cost_and_savings(c_old, pricing_spec)
+        cost_delta = None if saved_cost is None or baseline_cost is None else round(saved_cost - baseline_cost, 6)
         status, checks, verdict = compute_summary_status(
             redaction_blocked=False,
             seal_valid=seal_ok,
@@ -720,6 +734,7 @@ def main(argv: list[str] | None = None) -> int:
             estimated_saved_usd=saved_cost,
             checks=checks,
             drifts=drifts,
+            estimated_cost_delta_usd=cost_delta,
             notes=[f"Compared {len(c_old.interactions)} baseline vs {len(c_new.interactions)} new interaction(s)."],
         )
         _write_or_print(_format_report(report, fmt, verbose=verbose, quiet=quiet), args.output, dry_run=dry_run)

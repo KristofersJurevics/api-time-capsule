@@ -169,6 +169,7 @@ class VaultReport:
     drifts: list[DriftItem] = field(default_factory=list)
     mismatches: list[dict[str, Any]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    estimated_cost_delta_usd: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -193,6 +194,10 @@ class VaultReport:
             "provenance": self.provenance,
             "estimated_live_cost_usd": self.estimated_live_cost_usd,
             "estimated_saved_usd": self.estimated_saved_usd,
+            **(
+                {"estimated_cost_delta_usd": self.estimated_cost_delta_usd}
+                if self.estimated_cost_delta_usd is not None else {}
+            ),
             "checks": dict(self.checks),
             "ledger": list(self.ledger),
             "drifts": [d.to_dict() for d in self.drifts],

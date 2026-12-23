@@ -337,6 +337,59 @@ class TestCLICommandsAndOptions(unittest.TestCase):
             self.assertIn("TYPE_CHANGE", drift_types)
             self.assertAlmostEqual(rep["estimated_saved_usd"], 0.0125, places=6)
 
+    def test_diff_reports_usage_latency_and_cost_regressions(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="tape_usage_diff_") as tmp:
+            old_path = Path(tmp, "old.json")
+            new_path = Path(tmp, "new.json")
+
+            def cassette(tokens, latency):
+                body = {"usage": {"prompt_tokens": tokens, "total_tokens": tokens}}
+                request = RecordedRequest(method="POST", url="https://example.test/answer", normalized_url="")
+                response = RecordedResponse(status=200, body=body, latency_ms=latency)
+                interaction = CassetteInteraction("sample", 1, "2026-01-01T00:00:00Z", request, response)
+                return build_cassette("usage", [interaction])
+
+            save_cassette(old_path, cassette(100, 100))
+            save_cassette(new_path, cassette(130, 150))
+            options = ("diff", str(old_path), str(new_path), "--pricing", "prompt_per_1k=1")
+
+            json_report = run_cli(*options, "--format", "json")
+            self.assertEqual(json_report.returncode, 0, json_report.stderr)
+            report = json.loads(json_report.stdout)
+            self.assertEqual(report["checks"]["drift_check"], "WARNING")
+            self.assertAlmostEqual(report["estimated_cost_delta_usd"], 0.03)
+            warnings = {d["drift_type"] for d in report["drifts"] if d["severity"] == "medium"}
+            self.assertEqual(warnings, {"TOKEN_INCREASE", "LATENCY_INCREASE"})
+
+            for fmt in ("terminal", "markdown", "html"):
+                with self.subTest(format=fmt):
+                    result = run_cli(*options, "--format", fmt)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("TOKEN_INCREASE", result.stdout)
+                    self.assertIn("LATENCY_INCREASE", result.stdout)
+                    self.assertIn("Estimated cost change", result.stdout)
+            raised_threshold = run_cli(
+                *options, "--format", "json", "--token-increase-pct", "30",
+                "--latency-increase-pct", "50",
+            )
+            self.assertEqual(raised_threshold.returncode, 0, raised_threshold.stderr)
+            warnings = {d["drift_type"] for d in json.loads(raised_threshold.stdout)["drifts"]}
+            self.assertFalse({"TOKEN_INCREASE", "LATENCY_INCREASE"} & warnings)
+
+            no_pricing = run_cli("diff", str(old_path), str(new_path), "--format", "json")
+            self.assertEqual(no_pricing.returncode, 0, no_pricing.stderr)
+            self.assertNotIn("estimated_cost_delta_usd", json.loads(no_pricing.stdout))
+
+            save_cassette(old_path, cassette(0, 0))
+            zero_baseline = run_cli(*options, "--format", "json")
+            self.assertEqual(zero_baseline.returncode, 0, zero_baseline.stderr)
+            warnings = {d["drift_type"] for d in json.loads(zero_baseline.stdout)["drifts"]}
+            self.assertFalse({"TOKEN_INCREASE", "LATENCY_INCREASE"} & warnings)
+
+            invalid = run_cli(*options, "--token-increase-pct", "nan")
+            self.assertEqual(invalid.returncode, 2)
+            self.assertIn("finite non-negative percentages", invalid.stderr)
+
     def test_scrub_subcommand_rescrubs_and_respects_dry_run(self) -> None:
         with tempfile.TemporaryDirectory(prefix="tape_scrub_") as tmp:
             path = Path(tmp) / "legacy.json"

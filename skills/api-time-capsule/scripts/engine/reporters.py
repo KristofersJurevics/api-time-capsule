@@ -142,6 +142,8 @@ def render_terminal(report: VaultReport, *, verbose: bool = False, quiet: bool =
         lines.append("  Cost Estimate:    NOT_RUN (supply --pricing to calculate USD savings)")
 
     lines.append("")
+    if report.estimated_cost_delta_usd is not None:
+        lines.append(f"Estimated cost change (USD): {report.estimated_cost_delta_usd:+.6f}")
     lines.append("Checks Taxonomy:")
     for k, v in report.checks.items():
         lines.append(f"  - {k:<20} [{v}]")
@@ -200,6 +202,10 @@ def render_markdown(report: VaultReport) -> str:
         f"- **SHA-256 Seal**: `{report.seal_sha256 or 'none'}` (valid={report.seal_valid})",
         f"- **Counts**: LIVE={report.live_count}, REPLAYED={report.replayed_count}, BLOCKED={report.blocked_count}, Secrets Scrubbed={report.redaction_count}",
         f"- **Estimated Savings**: {saved_line}",
+        *(
+            [f"- **Estimated cost change (USD)**: {report.estimated_cost_delta_usd:+.6f}"]
+            if report.estimated_cost_delta_usd is not None else []
+        ),
         "",
         "## Checks",
         "",
@@ -253,6 +259,12 @@ def render_html(report: VaultReport) -> str:
         if report.estimated_saved_usd is not None
         else "NOT_RUN"
     )
+    cost_delta_card = ""
+    if report.estimated_cost_delta_usd is not None:
+        cost_delta_card = (
+            '<div class="card"><div class="lbl">Estimated cost change (USD)</div>'
+            f'<div class="val">{report.estimated_cost_delta_usd:+.6f}</div></div>'
+        )
     redaction_badge = "REDACTION_BLOCKED" if report.redaction_blocked else f"SCRUBBED ({report.redaction_count})"
     redaction_col = "#ef4444" if report.redaction_blocked else "#10b981"
 
@@ -345,6 +357,7 @@ def render_html(report: VaultReport) -> str:
       <div class="val" style="color:var(--pass);">{saved_display}</div>
       <div class="sub">vs. live API spend</div>
     </div>
+    {cost_delta_card}
   </section>
 
   <div class="section-title">Cassette Integrity Checks</div>
